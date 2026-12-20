@@ -17,10 +17,27 @@
   body{
     margin:0; background:var(--bg); color:var(--txt);
     font-family:"Segoe UI","Noto Naskh Arabic","Noto Sans Arabic",Tahoma,"Geeza Pro",Arial,sans-serif;
-    display:flex; align-items:center; justify-content:center; padding:16px;
-    min-height:100dvh;
+    display:flex; padding:16px; min-height:100dvh; overflow-y:auto;
   }
-  #app{width:100%; max-width:620px}
+  #app{width:100%; max-width:620px; margin:auto}
+  .picker{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:12px}
+  .picker-head{display:flex; justify-content:space-between; align-items:center; font-size:.95rem; color:var(--dim); margin-bottom:10px}
+  .picker-head div{display:flex; gap:8px}
+  .mini{width:auto; font-size:.85rem; padding:7px 12px; background:var(--card2); color:var(--txt); border:1px solid var(--line); border-radius:10px; font-weight:600}
+  .pages{display:grid; grid-template-columns:repeat(auto-fill,minmax(92px,1fr)); gap:8px}
+  .pg{display:flex; align-items:center; gap:6px; background:var(--card2); border:1px solid var(--line); border-radius:10px; padding:9px 10px; font-size:.92rem; cursor:pointer}
+  .pg.on{border-color:var(--accent); background:#182740}
+  .pg input{width:16px; height:16px; accent-color:var(--accent); margin:0}
+  .pg em{margin-inline-start:auto; color:var(--dim); font-style:normal; font-size:.78rem}
+  #pickCount{margin:10px 0 0; text-align:center; color:var(--dim); font-size:.9rem}
+  .timer-box{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:12px}
+  .chips{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+  .chip{font-size:.88rem; padding:8px 12px}
+  .chip.on{background:var(--accent); border-color:var(--accent); color:#fff}
+  #customMin{width:92px; font-family:inherit; font-size:.9rem; color:var(--txt); background:var(--card2);
+    border:1px solid var(--line); border-radius:10px; padding:8px 10px; text-align:center; direction:rtl}
+  #timer{font-size:.85rem; color:var(--dim); font-variant-numeric:tabular-nums; letter-spacing:.5px}
+  #timer.low{color:#e3b341}
   .screen{display:flex; flex-direction:column; gap:14px}
   .hidden{display:none !important}
   h1{font-size:1.6rem; margin:0 0 2px; text-align:center}
@@ -83,6 +100,29 @@
     <p class="sub">صفحات ٢٢٠ – ٢٥١</p>
     <p class="count" id="startCount"></p>
     <p class="hint">هتلاقي المعنى بالعربي، وانت تكتب الكلمة بالإنجليزي.<br>لو غلطت هيوريك الإجابة الصح.</p>
+    <div class="picker">
+      <div class="picker-head">
+        <span>الصفحات</span>
+        <div>
+          <button id="allBtn" class="mini" type="button">الكل</button>
+          <button id="noneBtn" class="mini" type="button">مسح</button>
+        </div>
+      </div>
+      <div id="pageList" class="pages"></div>
+      <p id="pickCount"></p>
+    </div>
+    <div class="timer-box">
+      <div class="picker-head"><span>الوقت</span><span id="timerHint"></span></div>
+      <div class="chips" id="timerChips">
+        <button class="mini chip" type="button" data-min="0">بدون</button>
+        <button class="mini chip" type="button" data-min="5">٥ دقايق</button>
+        <button class="mini chip" type="button" data-min="10">١٠ دقايق</button>
+        <button class="mini chip" type="button" data-min="15">١٥ دقيقة</button>
+        <button class="mini chip" type="button" data-min="20">٢٠ دقيقة</button>
+        <button class="mini chip" type="button" data-min="30">٣٠ دقيقة</button>
+        <input id="customMin" type="number" min="1" max="240" inputmode="numeric" placeholder="تاني؟">
+      </div>
+    </div>
     <div class="mode">
       <button id="modeShuffle" class="on">عشوائي</button>
       <button id="modeOrder">بالترتيب</button>
@@ -94,6 +134,7 @@
   <section id="quiz" class="screen hidden">
     <header id="bar">
       <div id="progressText"></div>
+      <div id="timer" class="hidden"></div>
       <div id="scoreText"></div>
     </header>
     <div id="progressWrap"><div id="progressFill"></div></div>
@@ -182,15 +223,124 @@ function load(){
 }
 function clear(){ try{ localStorage.removeItem(KEY); }catch(e){} }
 
+/* ---------- page selection ---------- */
+const PAGES = [...new Set(DATA.map(d => d.p))].sort((a, b) => a - b);
+const COUNTS = {};
+DATA.forEach(d => { COUNTS[d.p] = (COUNTS[d.p] || 0) + 1; });
+
+function loadSel(){
+  try{
+    const raw = JSON.parse(localStorage.getItem('moasser-pages'));
+    if (Array.isArray(raw)){
+      const set = new Set(raw.filter(p => COUNTS[p]));
+      if (set.size) return set;
+      if (raw.length === 0) return set;
+    }
+  }catch(e){}
+  return new Set(PAGES);
+}
+let sel = loadSel();
+function saveSel(){ try{ localStorage.setItem('moasser-pages', JSON.stringify([...sel])); }catch(e){} }
+function selTotal(){ let n = 0; DATA.forEach(d => { if (sel.has(d.p)) n++; }); return n; }
+
+function renderPicker(){
+  const box = el('pageList');
+  box.innerHTML = '';
+  PAGES.forEach(p => {
+    const lab = document.createElement('label');
+    lab.className = 'pg' + (sel.has(p) ? ' on' : '');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = sel.has(p);
+    cb.addEventListener('change', () => {
+      if (cb.checked) sel.add(p); else sel.delete(p);
+      saveSel();
+      renderPicker();
+paintTimerChoice();
+    });
+    const t = document.createElement('span');
+    t.textContent = 'ص ' + p;
+    const c = document.createElement('em');
+    c.textContent = COUNTS[p];
+    lab.appendChild(cb); lab.appendChild(t); lab.appendChild(c);
+    box.appendChild(lab);
+  });
+  const total = selTotal();
+  el('pickCount').textContent = total ? ('المختار: ' + total + ' كلمة') : 'اختار صفحة واحدة على الأقل';
+  el('startBtn').disabled = total === 0;
+}
+el('allBtn').addEventListener('click', () => { sel = new Set(PAGES); saveSel(); renderPicker();
+paintTimerChoice(); });
+el('noneBtn').addEventListener('click', () => { sel = new Set(); saveSel(); renderPicker();
+paintTimerChoice(); });
+
+/* ---------- timer ---------- */
+let minutes = 0;
+try{ const m = parseInt(localStorage.getItem('moasser-minutes'), 10); if (!isNaN(m) && m >= 0) minutes = m; }catch(e){}
+let timerId = null;
+
+function saveMinutes(){ try{ localStorage.setItem('moasser-minutes', String(minutes)); }catch(e){} }
+
+function paintTimerChoice(){
+  document.querySelectorAll('#timerChips .chip').forEach(b => {
+    b.classList.toggle('on', parseInt(b.dataset.min, 10) === minutes);
+  });
+  el('customMin').value = (minutes > 0 && ![5,10,15,20,30].includes(minutes)) ? minutes : '';
+  el('timerHint').textContent = minutes ? (minutes + ' دقيقة') : 'بدون وقت';
+}
+document.querySelectorAll('#timerChips .chip').forEach(b => {
+  b.addEventListener('click', () => { minutes = parseInt(b.dataset.min, 10); saveMinutes(); paintTimerChoice(); });
+});
+el('customMin').addEventListener('input', () => {
+  const v = parseInt(el('customMin').value, 10);
+  minutes = (!isNaN(v) && v > 0) ? Math.min(v, 240) : 0;
+  saveMinutes();
+  document.querySelectorAll('#timerChips .chip').forEach(b => b.classList.toggle('on', false));
+  el('timerHint').textContent = minutes ? (minutes + ' دقيقة') : 'بدون وقت';
+});
+
+function startTimer(){
+  stopTimer();
+  if (!S || !S.minutes) return;
+  S.deadline = Date.now() + S.minutes * 60000;
+  save();
+  el('timer').classList.remove('hidden');
+  tick();
+  timerId = setInterval(tick, 1000);
+}
+function stopTimer(){
+  if (timerId){ clearInterval(timerId); timerId = null; }
+  const t = el('timer');
+  if (t) t.classList.add('hidden');
+}
+function tick(){
+  if (!S || !S.deadline) return;
+  const left = S.deadline - Date.now();
+  const t = el('timer');
+  if (left <= 0){ endRound(true); return; }
+  const m = Math.floor(left / 60000), sec = Math.floor((left % 60000) / 1000);
+  t.textContent = '⏱ ' + m + ':' + String(sec).padStart(2, '0');
+  t.classList.toggle('low', left <= 60000);
+}
+function endRound(byTime){
+  stopTimer();
+  if (!S || S.done) return;
+  S.done = true;
+  S.timedOut = !!byTime;
+  save();
+  showDone();
+}
+
 /* ---------- session ---------- */
 function newSession(order){
-  const idxs = DATA.map((_, i) => i);
+  const idxs = [];
+  DATA.forEach((d, i) => { if (sel.has(d.p)) idxs.push(i); });
   if (order === 'order'){
     idxs.sort((a, b) => (DATA[a].p - DATA[b].p) || (a - b));
   } else {
     shuffle(idxs);
   }
-  S = { q: idxs, i: 0, right: 0, wrong: 0, retry: [], missed: [], order: order, done: false, round: 0, answered: false };
+  S = { q: idxs, i: 0, right: 0, wrong: 0, retry: [], missed: [], order: order, done: false, round: 0, answered: false, minutes: minutes, deadline: 0 };
   save();
 }
 function resumeSession(){
@@ -219,6 +369,11 @@ function render(){
   el('nextBtn').classList.add('hidden');
   el('checkBtn').classList.remove('hidden');
   S.answered = false;
+  if (S.minutes && S.deadline){
+    if (S.deadline <= Date.now()){ endRound(true); return; }
+    el('timer').classList.remove('hidden');
+    if (!timerId){ tick(); timerId = setInterval(tick, 1000); }
+  }
   const inp = el('answer');
   inp.value = '';
   inp.disabled = false;
@@ -265,7 +420,7 @@ function check(){
 }
 
 function next(){
-  if (!S) return;
+  if (!S || S.done) return;
   S.i++;
   if (S.i >= S.q.length){
     if (S.retry.length){
@@ -290,6 +445,7 @@ function showDone(){
   show('done');
   const total = S.right + S.wrong;
   el('doneStats').innerHTML =
+    (S.timedOut ? '<b>خلص الوقت</b><br>' : '') +
     'جاوبت ' + total + ' مرة<br>صح ' + S.right + ' · غلط ' + S.wrong +
     '<br>كلمات غلطت فيها: ' + S.missed.length;
   const list = el('missedList');
@@ -312,8 +468,9 @@ el('startBtn').addEventListener('click', () => {
   clear();
   newSession(mode);
   render();
+  startTimer();
 });
-el('resumeBtn').addEventListener('click', () => { resumeSession(); });
+el('resumeBtn').addEventListener('click', () => { resumeSession(); startTimer(); });
 el('checkBtn').addEventListener('click', check);
 el('answerForm').addEventListener('submit', e => { e.preventDefault(); check(); });
 el('nextBtn').addEventListener('click', next);
@@ -339,6 +496,8 @@ function setMode(m){
 }
 
 el('startCount').textContent = DATA.length + ' كلمة';
+renderPicker();
+paintTimerChoice();
 
 const saved = load();
 if (saved && !saved.done){
