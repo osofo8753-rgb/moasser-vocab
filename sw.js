@@ -1,8 +1,12 @@
-const CACHE = 'moasser-v1';
+const CACHE = 'moasser-v2';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(CACHE)
+      .then(c => Promise.all(ASSETS.map(a => c.add(new Request(a, { cache: 'reload' })).catch(() => {}))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', e => {
@@ -15,19 +19,25 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
 
-  // pages: network first so a new version lands, cache as the offline fallback
   if (e.request.mode === 'navigate') {
+    // ?offline-test=1 makes the network leg fail on purpose so the offline path can be exercised
+    const simulateOffline = new URL(e.request.url).searchParams.has('offline-test');
+    const net = simulateOffline ? Promise.reject(new Error('offline-test')) : fetch(e.request);
+
     e.respondWith(
-      fetch(e.request).then(res => {
+      net.then(res => {
         const copy = res.clone();
         caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
         return res;
-      }).catch(() => caches.match(e.request).then(hit => hit || caches.match('./index.html')))
+      }).catch(() =>
+        caches.match(e.request)
+          .then(hit => hit || caches.match('./index.html'))
+          .then(hit => hit || caches.match('./'))
+      )
     );
     return;
   }
 
-  // everything else: cache first
   e.respondWith(
     caches.match(e.request).then(hit => {
       if (hit) return hit;
