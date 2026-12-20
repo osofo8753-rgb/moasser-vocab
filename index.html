@@ -55,6 +55,8 @@
   #pickCount b{color:#e3b341; font-weight:600}
   #bar{display:flex; justify-content:space-between; align-items:center; font-size:.95rem; color:var(--dim)}
   #timer{font-size:.85rem; color:var(--dim); font-variant-numeric:tabular-nums; letter-spacing:.5px}
+  #exitRow{display:flex; justify-content:flex-start; margin:6px 0 2px}
+  #exitBtn{font-size:.8rem; padding:6px 10px; opacity:.85}
   #timer.low{color:#e3b341}
   #progressWrap{height:6px; background:var(--card2); border-radius:99px; overflow:hidden}
   #progressFill{height:100%; width:0%; background:var(--accent); transition:width .25s}
@@ -158,6 +160,7 @@
       <div id="scoreText"></div>
     </header>
     <div id="progressWrap"><div id="progressFill"></div></div>
+    <div id="exitRow"><button id="exitBtn" class="mini" type="button">اقفل الروند ✕</button></div>
     <div id="card">
       <div id="pageTag"></div>
       <div id="arText"></div>
@@ -391,11 +394,12 @@ function tick(){
   t.textContent = '⏱ ' + m + ':' + String(sec).padStart(2, '0');
   t.classList.toggle('low', left <= 60000);
 }
-function endRound(byTime){
+function endRound(byTime, byExit){
   stopTimer();
   if (!S || S.done) return;
   S.done = true;
   S.timedOut = !!byTime;
+  S.exited = !!byExit;
   store(KEY, JSON.stringify(S));
   showDone();
 }
@@ -520,7 +524,7 @@ function showDone(){
   const total = S.right + S.wrong;
   const left = remainingIdxs().length;
   el('doneStats').innerHTML =
-    (S.timedOut ? '<b>خلص الوقت</b><br>' : '') +
+    (S.timedOut ? '<b>خلص الوقت</b><br>' : (S.exited ? '<b>قفلت الروند</b><br>' : '')) +
     'جاوبت ' + total + ' مرة<br>صح <b>' + S.right + '</b> · غلط <b>' + S.wrong + '</b>' +
     '<br>كلمات غلطت فيها: ' + S.missed.length +
     '<br>فاضل في الصفحات المختارة: ' + left;
@@ -567,6 +571,7 @@ el('helpClose').addEventListener('click', () => {
 el('checkBtn').addEventListener('click', check);
 el('answerForm').addEventListener('submit', e => { e.preventDefault(); check(); });
 el('nextBtn').addEventListener('click', next);
+el('exitBtn').addEventListener('click', () => { if (S && !S.done) endRound(false, true); });
 el('answer').addEventListener('keydown', e => {
   if (e.key === 'Enter'){ e.preventDefault(); check(); }
 });
