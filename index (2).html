@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>المعاصر — اكتب الكلمة</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  :root{
+    --bg:#0d1117; --card:#161b22; --card2:#1c2430; --line:#2b3441;
+    --txt:#e8edf3; --dim:#93a1b1; --ok:#2ea043; --bad:#da3633; --accent:#3b82f6;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  body{
+    margin:0; background:var(--bg); color:var(--txt);
+    font-family:"Segoe UI","Noto Naskh Arabic","Noto Sans Arabic",Tahoma,"Geeza Pro",Arial,sans-serif;
+    display:flex; padding:16px; min-height:100dvh; overflow-y:auto;
+  }
+  #app{width:100%; max-width:620px; margin:auto}
+  .screen{display:flex; flex-direction:column; gap:12px}
+  .hidden{display:none !important}
+  h1{font-size:1.55rem; margin:0; text-align:center}
+  h2{font-size:1.5rem; margin:0; text-align:center}
+  h3{font-size:1rem; margin:18px 0 6px; color:var(--dim); font-weight:600}
+  .sub{margin:0; text-align:center; color:var(--dim); font-size:.95rem}
+  .hint{margin:0; text-align:center; color:var(--dim); font-size:.9rem; line-height:1.7}
+  button{
+    font-family:inherit; font-size:1.12rem; font-weight:600; color:#fff;
+    background:var(--accent); border:0; border-radius:14px; padding:15px 20px;
+    cursor:pointer; width:100%;
+  }
+  button:active{transform:translateY(1px)}
+  button.ghost{background:var(--card2); color:var(--txt); border:1px solid var(--line)}
+  button.small{font-size:.9rem; padding:11px}
+  button:disabled{opacity:.45}
+  .box{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:12px}
+  .box-head{display:flex; justify-content:space-between; align-items:center; font-size:.92rem; color:var(--dim); margin-bottom:9px}
+  .box-head div{display:flex; gap:8px}
+  .mini{width:auto; font-size:.85rem; padding:7px 12px; background:var(--card2); color:var(--txt); border:1px solid var(--line); border-radius:10px; font-weight:600}
+  .chips{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+  .chip{font-size:.88rem; padding:8px 12px}
+  .chip.on{background:var(--accent); border-color:var(--accent); color:#fff}
+  .pages{display:grid; grid-template-columns:repeat(auto-fill,minmax(92px,1fr)); gap:8px}
+  .pg{display:flex; align-items:center; gap:6px; background:var(--card2); border:1px solid var(--line); border-radius:10px; padding:9px 10px; font-size:.92rem; cursor:pointer}
+  .pg.on{border-color:var(--accent); background:#182740}
+  .pg input{width:16px; height:16px; accent-color:var(--accent); margin:0}
+  .pg em{margin-inline-start:auto; color:var(--dim); font-style:normal; font-size:.78rem}
+  #customMin, #customRound{width:92px; font-family:inherit; font-size:.9rem; color:var(--txt); background:var(--card2);
+    border:1px solid var(--line); border-radius:10px; padding:8px 10px; text-align:center; direction:rtl}
+  #pickCount{margin:0; text-align:center; color:var(--dim); font-size:.9rem; line-height:1.7}
+  #pickCount b{color:#e3b341; font-weight:600}
+  #bar{display:flex; justify-content:space-between; align-items:center; font-size:.95rem; color:var(--dim)}
+  #timer{font-size:.85rem; color:var(--dim); font-variant-numeric:tabular-nums; letter-spacing:.5px}
+  #timer.low{color:#e3b341}
+  #progressWrap{height:6px; background:var(--card2); border-radius:99px; overflow:hidden}
+  #progressFill{height:100%; width:0%; background:var(--accent); transition:width .25s}
+  #card{
+    background:var(--card); border:1px solid var(--line); border-radius:20px;
+    padding:26px 20px; min-height:190px; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:12px; text-align:center;
+  }
+  #pageTag{font-size:.8rem; color:var(--dim); background:var(--card2); border-radius:99px; padding:4px 12px}
+  #arText{font-size:clamp(1.7rem,7.5vw,2.6rem); line-height:1.65; font-weight:600; white-space:pre-line}
+  #answerForm{display:flex; flex-direction:column; gap:10px}
+  #answer{
+    width:100%; font-family:inherit; font-size:1.35rem; color:var(--txt);
+    background:var(--card); border:2px solid var(--line); border-radius:14px;
+    padding:16px; direction:ltr; text-align:left; outline:none;
+  }
+  #answer:focus{border-color:var(--accent)}
+  #feedback{display:flex; flex-direction:column; gap:10px}
+  #verdict{font-size:1.25rem; font-weight:700; text-align:center}
+  .good{color:var(--ok)} .bad{color:var(--bad)}
+  #correction{
+    background:var(--card2); border:1px solid var(--line); border-radius:14px;
+    padding:14px; text-align:center; font-size:1.5rem; direction:ltr; font-weight:700;
+  }
+  #correction span{color:var(--dim); font-size:.85rem; font-weight:400; display:block; direction:rtl; margin-bottom:6px}
+  #doneStats{text-align:center; font-size:1.05rem; color:var(--dim); line-height:1.9}
+  #doneStats b{color:var(--txt)}
+  #missedList{list-style:none; padding:0; margin:0; max-height:44vh; overflow:auto;
+    display:flex; flex-direction:column; gap:8px}
+  #missedList li{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px;
+    display:flex; justify-content:space-between; gap:10px; font-size:1rem}
+  #missedList b{direction:ltr}
+  .row{display:flex; gap:10px}
+</style>
+</head>
+<body>
+<main id="app">
+
+  <section id="start" class="screen">
+    <h1>المعاصر — اكتب الكلمة</h1>
+    <p class="sub">صفحات ٢٢٠ – ٢٥١</p>
+    <p class="hint">هتلاقي المعنى بالعربي، وانت تكتب الكلمة بالإنجليزي.<br>لو غلطت هيوريك الإجابة الصح.</p>
+
+    <div class="box">
+      <div class="box-head">
+        <span>الصفحات</span>
+        <div>
+          <button id="allBtn" class="mini" type="button">الكل</button>
+          <button id="noneBtn" class="mini" type="button">مسح</button>
+        </div>
+      </div>
+      <div id="pageList" class="pages"></div>
+    </div>
+
+    <div class="box">
+      <div class="box-head"><span>عدد الكلمات في الروند</span></div>
+      <div class="chips" id="roundChips">
+        <button class="mini chip" type="button" data-n="10">١٠</button>
+        <button class="mini chip" type="button" data-n="20">٢٠</button>
+        <button class="mini chip" type="button" data-n="30">٣٠</button>
+        <button class="mini chip" type="button" data-n="50">٥٠</button>
+        <button class="mini chip" type="button" data-n="0">الكل</button>
+        <input id="customRound" type="number" min="1" max="500" inputmode="numeric" placeholder="تاني">
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-head"><span>الترتيب</span></div>
+      <div class="chips">
+        <button id="modeShuffle" class="mini chip" type="button">عشوائي</button>
+        <button id="modeOrder" class="mini chip" type="button">بالترتيب</button>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-head"><span>الوقت</span><span id="timerHint"></span></div>
+      <div class="chips" id="timerChips">
+        <button class="mini chip" type="button" data-min="0">بدون</button>
+        <button class="mini chip" type="button" data-min="5">٥ دقايق</button>
+        <button class="mini chip" type="button" data-min="10">١٠ دقايق</button>
+        <button class="mini chip" type="button" data-min="15">١٥ دقيقة</button>
+        <button class="mini chip" type="button" data-min="20">٢٠ دقيقة</button>
+        <button class="mini chip" type="button" data-min="30">٣٠ دقيقة</button>
+        <input id="customMin" type="number" min="1" max="240" inputmode="numeric" placeholder="دقايق">
+      </div>
+    </div>
+
+    <p id="pickCount"></p>
+    <button id="startBtn">ابدأ</button>
+    <button id="resumeBtn" class="ghost hidden">كمّل من حيث وقفت</button>
+    <button id="resetBtn" class="ghost small">مسح التقدّم (يرجع الكلمات من الأول)</button>
+  </section>
+
+  <section id="quiz" class="screen hidden">
+    <header id="bar">
+      <div id="progressText"></div>
+      <div id="timer" class="hidden"></div>
+      <div id="scoreText"></div>
+    </header>
+    <div id="progressWrap"><div id="progressFill"></div></div>
+    <div id="card">
+      <div id="pageTag"></div>
+      <div id="arText"></div>
+    </div>
+    <form id="answerForm" autocomplete="off" onsubmit="return false;">
+      <input id="answer" type="text" dir="ltr" lang="en" inputmode="text"
+             name="q" autocomplete="off" autocorrect="off" autocapitalize="off"
+             spellcheck="false" enterkeyhint="go" placeholder="Type the English word">
+      <button id="checkBtn" type="submit">تحقق</button>
+    </form>
+    <div id="feedback" class="hidden" aria-live="polite">
+      <div id="verdict"></div>
+      <div id="correction" class="hidden"></div>
+      <button id="nextBtn" class="hidden">التالي</button>
+    </div>
+  </section>
+
+  <section id="done" class="screen hidden">
+    <h2>خلصت 🎉</h2>
+    <p id="doneStats"></p>
+    <div id="missedWrap" class="hidden">
+      <h3>الكلمات اللي غلطت فيها</h3>
+      <ul id="missedList"></ul>
+    </div>
+    <div class="row">
+      <button id="againBtn">روند جديد</button>
+      <button id="missedBtn" class="ghost hidden">الأخطاء بس</button>
+    </div>
+    <button id="homeBtn" class="ghost small">الشاشة الأولى</button>
+  </section>
+
+</main>
+
+<script>
+const DATA = [{"p":220,"a":"يبيض - يبهت","k":"aSwQSzx8","d":"aSwQSzx8","v":["aSwQSzx8LBo="]},{"p":220,"a":"أسر - خلاب","k":"Uhd/LnBRGkIzZCwQ","d":"Uhd/LnBRGkIzZCwQ","v":[]},{"p":220,"a":"مخلص - متفان","k":"MW9bHUo/Zy0Z","d":"MW9bHUo/Zy0Z","v":[]},{"p":220,"a":"يقاطع - يعرقل","k":"HkYXaztzTA==","d":"HkYXaztzTA==","v":["HkYXaztzTAhG"]},{"p":220,"a":"متنوع - مختلف","k":"ez1/WwFbOA==","d":"ez1/WwFbOA==","v":[]},{"p":220,"a":"متشابك - متعقد","k":"IRdaAnYqblII","d":"IRdaAnYqblII","v":[]},{"p":220,"a":"التآكل","k":"DGw8e1QdSQ==","d":"DGw8e1QdSQ==","v":[]},{"p":220,"a":"هش - ضعيف","k":"aDEZSgt7KQ==","d":"aDEZSgt7KQ==","v":[]},{"p":220,"a":"مؤثر (يبقى في الذهن)","k":"WwloPHNVH0E=","d":"WwloPHNVH0E=","v":[]},{"p":220,"a":"خطير","k":"MGw4Fl4FeT5z","d":"MGw4Fl4FeT5z","v":[]},{"p":220,"a":"رائعة - مبهر","k":"EFMAcjhgUhNANHs=","d":"EFMAcjhgUhNANHs=","v":[]},{"p":220,"a":"سطحي - ظاهري","k":"TDhibB9FFnQ5FkIM","d":"TDhibB9FFnQ5FkIM","v":["TDhiKBhdAWYjCVE="]},{"p":220,"a":"يشكل - (خطرا)","k":"NxNCAw==","d":"NxNCAw==","v":["NxNCA38="]},{"p":220,"a":"كفاح - نضال - يكافح","k":"H1UkficSRjo=","d":"H1UkficSRjo=","v":["H1UkficSRjpw"]},{"p":220,"a":"يزدهر","k":"ZS4JWRN/","d":"ZS4JWRN/","v":["ZS4JWRN/Kw=="]},{"p":220,"a":"يقلل من شأن","k":"QwVEMHhaB103fikJVw==","d":"QwVEMHhaB103fikJVw==","v":["QwVEMHhaB103fikJVwM="]},{"p":220,"a":"زاهية - ناصعة","k":"LXkzE0s=","d":"LXkzE0s=","v":[]},{"p":220,"a":"جديد تماما / حديث جدا","k":"YkcLcTAkUBZf","d":"YkcLcTAkUBZf","v":[]},{"p":220,"a":"واضح - جلي","k":"Rih2Nw1PDzUublINUw==","d":"Rih2Nw1PDzUublINUw==","v":[]},{"p":220,"a":"مكتظ بالسكان","k":"LhpaGns/cRACSCxkKhpEAH4=","d":"LhpaGns/cRACSCxkKhpEAH4=","v":[]},{"p":220,"a":"وسيم","k":"CEs2am4UQg18JW9R","d":"CEs2am4UQg18JW9R","v":[]},{"p":220,"a":"مؤلم - يحزن القلب","k":"fCwfQRwwMHVZEE0yfiI=","d":"fCwfQRwwMHVZEE0yfiI=","v":["fCwfQRx/IGJdGk81dw=="]},{"p":220,"a":"مصنوع بواسطة الإنسان","k":"URtOOWNvGk0Fcw==","d":"URtOOWNvGk0Fcw==","v":["VA9NdWAjE0k="]},{"p":220,"a":"طويل الأمد","k":"MnwmGh8LfSJyUh5C","d":"MnwmGh8LfSJyUh5C","v":[]},{"p":220,"a":"قديم - عفا عليه الزمن","k":"bFQJDzFtMh5CD3svGw==","d":"bFQJDzFtMh5CD3svGw==","v":[]},{"p":220,"a":"واثق بنفسه","k":"Wzh+IVFSCXU2bF4KSi0=","d":"Wzh+IVFSCXU2bF4KSi0=","v":[]},{"p":220,"a":"قصير النظر","k":"PmpYHlV7eCkSQitxLQ==","d":"PmpYHlV7eCkSQitxLQ==","v":[]},{"p":220,"a":"بطيء الحركة","k":"AUszZmsWXxNzIWM=","d":"AUszZmsWXxNzIWM=","v":[]},{"p":220,"a":"مستهلك للوقت","k":"YyVsU0ZDOmRMAUQ3fS8=","d":"YyVsU0ZDOmRMAUQ3fS8=","v":[]},{"p":220,"a":"مهذب","k":"SxRKNz0nH0cFbytn","d":"SxRKNz0nH0cFbytn","v":[]},{"p":220,"a":"الوقاية خير من العلاج - درهم وقاية خير من قنطار علاج","k":"ADY4dFwefDwpVx0IKXsqGREVeiZgSU9KMGAm","d":"ADY4dFwefDwpVx0IKXsqGREVeiZgSU9KMGAm","v":[]},{"p":220,"a":"شيء عفا عليه الزمن","k":"ZxsETTNhI1lBBTg5alJMUTd4NA==","d":"ZxsETTNhI1lBBTg5alJMUTd4NA==","v":[]},{"p":220,"a":"بالصدفة - دون قصد","k":"SgN2IxtRB2oyZFEL","d":"SgN2IxtRB2oyZFEL","v":[]},{"p":220,"a":"بشكل مدهش","k":"MWhbFU03aS8B","d":"MWhbFU03aS8B","v":[]},{"p":220,"a":"يحظر - يمنع","k":"F0sx","d":"F0sx","v":["F0sxeiwa"]},{"p":220,"a":"متألق - ذكي","k":"eD1tVQJKOWM2","d":"eD1tVQJKOWM2","v":[]},{"p":220,"a":"مبهر - مثير للإعجاب","k":"VhlZLHY7DlsReQ==","d":"VhlZLHY7DlsReQ==","v":[]},{"p":220,"a":"بلا حياة","k":"CHAoZlQIUSQ=","d":"CHAoZlQIUSQ=","v":[]},{"p":220,"a":"بحري","k":"ZF8BQTN3","d":"ZF8BQTN3","v":[]},{"p":220,"a":"ضخم","k":"QwJrPmtBCQ==","d":"QwJrPmtBCQ==","v":[]},{"p":221,"a":"مركب","k":"MGdQAkgpfyI=","d":"MGdQAkgpfyI=","v":[]},{"p":221,"a":"موجز","k":"G0IMdCVyUw==","d":"G0IMdCVyUw==","v":[]},{"p":221,"a":"حفاظ - حماية","k":"fj1pTxRULXExE0AK","d":"fj1pTxRULXExE0AK","v":[]},{"p":221,"a":"مرجان","k":"IRheAHo=","d":"IRheAHo=","v":[]},{"p":221,"a":"مخلوق","k":"BG40Z08FVz8=","d":"BG40Z08FVz8=","v":[]},{"p":221,"a":"رقيق - حساس - هش","k":"aCQaQgN0Pho=","d":"aCQaQgN0Pho=","v":[]},{"p":221,"a":"يزعج","k":"VQ9oJHBIDQ==","d":"VQ9oJHBIDQ==","v":["VQ9oJHBIDUE9"]},{"p":221,"a":"إزعاج - اضطراب","k":"MmIzAV8tdigQUA0=","d":"MmIzAV8tdigQUA0=","v":[]},{"p":221,"a":"طائرة مسيرة","k":"H0IKdCo=","d":"H0IKdCo=","v":[]},{"p":221,"a":"صديق للبيئة","k":"RTZlEhJbN3YmGV4e","d":"RTZlEhJbN3YmGV4e","v":[]},{"p":221,"a":"النظام البيئي","k":"IBlAF2A9d10A","d":"IBlAF2A9d10A","v":[]},{"p":221,"a":"يقدر","k":"D2wgYFMSXDg=","d":"D2wgYFMSXDg=","v":["D2wgYFMSXDh2"]},{"p":221,"a":"صعب الإرضاء","k":"aTEKXRo=","d":"aTEKXRo=","v":[]},{"p":221,"a":"رقيق - لطيف","k":"UwxwJ2RY","d":"UwxwJ2RY","v":[]},{"p":221,"a":"عملاق","k":"PmciFlk=","d":"PmciFlk=","v":[]},{"p":221,"a":"هائل الحجم","k":"GVoPfDxzVRI=","d":"GVoPfDxzVRI=","v":[]},{"p":221,"a":"أنيق - رشيق","k":"RCpsIRJKFHo=","d":"RCpsIRJKFHo=","v":[]},{"p":221,"a":"مهيب - فخم","k":"Lw9TCXg=","d":"Lw9TCXg=","v":[]},{"p":221,"a":"موطن","k":"BUM1ZTUXXw==","d":"BUM1ZTUXXw==","v":[]},{"p":221,"a":"يؤذي","k":"eiYOXA==","d":"eiYOXA==","v":["eiYOXAN/"]},{"p":221,"a":"متعلق بالهجرة","k":"WgVGJGo0Glgm","d":"WgVGJGo0Glgm","v":[]},{"p":221,"a":"غامض","k":"MWg1D1UXcyBxSg==","d":"MWg1D1UXcyBxSg==","v":[]},{"p":221,"a":"دقيق","k":"cUQOQzx5Wg==","d":"cUQOQzx5Wg==","v":[]},{"p":221,"a":"غال جدا - لا يقدر بثمن","k":"Vil5Jh9DAWo9","d":"Vil5Jh9DAWo9","v":[]},{"p":221,"a":"حاجز مرجاني","k":"OWVQDA==","d":"OWVQDA==","v":[]},{"p":221,"a":"مؤدب - محترم","k":"AkApfyEaWgVtIQ==","d":"AkApfyEaWgVtIQ==","v":[]},{"p":221,"a":"خطر - مخاطر","k":"ZyMMXxA=","d":"ZyMMXxA=","v":[]},{"p":221,"a":"يتشابك - يتلبس","k":"SQxWOGMhFEg=","d":"SQxWOGMhFEg=","v":["SQxWOGMhFEgG"]},{"p":221,"a":"مأوى - يؤوي","k":"LHwsEkcNbw==","d":"LHwsEkcNbw==","v":["LHwsEkcNbzdj"]},{"p":221,"a":"صلب","k":"d1YCSjw=","d":"d1YCSjw=","v":[]},{"p":221,"a":"نوع - فصيلة","k":"Wi52KxRXFA==","d":"Wi52KxRXFA==","v":[]},{"p":221,"a":"باهر - عظيم","k":"PXNUCEwzZSU=","d":"PXNUCEwzZSU=","v":[]},{"p":221,"a":"من الغريب - بشكل مدهش","k":"AF0vYjUVQg91N2lD","d":"AF0vYjUVQg91N2lD","v":[]},{"p":221,"a":"بقاء - نجاة","k":"azhwQQVXN2c=","d":"azhwQQVXN2c=","v":[]},{"p":221,"a":"لذيذ","k":"SRNUKGg=","d":"SRNUKGg=","v":[]},{"p":221,"a":"ضئيل - صغير جدا","k":"Fn4ieA==","d":"Fn4ieA==","v":[]},{"p":221,"a":"يحبس - يوقع في فخ","k":"c04QVg==","d":"c04QVg==","v":["c04QVit1IQ=="]},{"p":221,"a":"يلوي - يلتف","k":"WBZ/OHQ=","d":"WBZ/OHQ=","v":["WBZ/OHRQDg=="]},{"p":221,"a":"نابض بالحياة - زاه","k":"J29ZAkQ0ew==","d":"J29ZAkQ0ew==","v":[]},{"p":221,"a":"حيوي - أساسي","k":"AEIUdCY=","d":"AEIUdCY=","v":[]},{"p":224,"a":"يبهت / يفقد لونه","k":"eTxgWwxM","d":"eTxgWwxM","v":["eTxgWwxMPGo="]},{"p":224,"a":"مبهر - خلاب","k":"IgdPPmAhClIDdDxg","d":"IgdPPmAhClIDdDxg","v":[]},{"p":225,"a":"مخلص","k":"AX8rbVoPVz1p","d":"AX8rbVoPVz1p","v":[]},{"p":225,"a":"متنوع","k":"blYCTCxgLQ==","d":"blYCTCxgLQ==","v":[]},{"p":225,"a":"متشابك - عالق","k":"SgptL21fAUcz","d":"SgptL21fAUcz","v":[]},{"p":225,"a":"التآكل","k":"MXtRAEEyfA==","d":"MXtRAEEyfA==","v":[]},{"p":225,"a":"هش - ضعيف","k":"H1wCfyRuUg==","d":"H1wCfyRuUg==","v":[]},{"p":225,"a":"مؤثر","k":"djJ9UwZOMnY=","d":"djJ9UwZOMnY=","v":[]},{"p":225,"a":"خطير","k":"KxlXA2UobkMY","d":"KxlXA2UobkMY","v":[]},{"p":225,"a":"رائعة","k":"BXw1aVUXTzh1Kw4=","d":"BXw1aVUXTzh1Kw4=","v":[]},{"p":225,"a":"سطحي/ظاهري","k":"Yy0ZAQh4PWFGA2kx","d":"Yy0ZAQh4PWFGA2kx","v":["Yy0ZRQ9gKnNcHHo="]},{"p":225,"a":"يمثل","k":"QghvNA==","d":"QghvNA==","v":["QghvNGI="]},{"p":225,"a":"يكافح","k":"JHgzA0wHeS8=","d":"JHgzA0wHeS8=","v":["JHgzA0wHeS8b"]},{"p":225,"a":"يزدهر","k":"CFkUciZg","d":"CFkUciZg","v":["CFkUciZgXg=="]},{"p":225,"a":"يستين بـ - يبخس قدر","k":"VDhvJQdPLGAgE1IceA==","d":"VDhvJQdPLGAgE1IceA==","v":["VDhvJQdPLGAgE1IceDY="]},{"p":225,"a":"زاهي اللون","k":"MBJGDH4=","d":"MBJGDH4=","v":[]},{"p":225,"a":"يبهت","k":"CUwwa1wc","d":"CUwwa1wc","v":["CUwwa1wcTDo="]},{"p":225,"a":"يخطف الأنفاس","k":"cjcfThBxOmJTBEww","d":"cjcfThBxOmJTBEww","v":[]},{"p":225,"a":"مخلص","k":"UQ97PWpfB005","d":"UQ97PWpfB005","v":[]},{"p":225,"a":"متنوع","k":"PmYyHFwQfQ==","d":"PmYyHFwQfQ==","v":[]},{"p":225,"a":"متشابك - عالق","k":"Glodfz1vURdD","d":"Glodfz1vURdD","v":[]},{"p":225,"a":"هش - ضعيف","k":"QitvJBFBBw==","d":"QitvJBFBBw==","v":[]},{"p":225,"a":"مؤثر","k":"IR9GBmk7aVs=","d":"IR9GBmk7aVs=","v":[]},{"p":225,"a":"خطير","k":"BkIibDATQxRl","d":"BkIibDATQxRl","v":[]},{"p":225,"a":"رائعة","k":"fikaXA56OGVeHlE=","d":"fikaXA56OGVeHlE=","v":[]},{"p":225,"a":"سطحي/ظاهري","k":"VgJMemUvAEoTfDwa","d":"VgJMemUvAEoTfDwa","v":["VgJMPmI3F1gJYy8="]},{"p":225,"a":"يزدهر","k":"KXo1FUcD","d":"KXo1FUcD","v":["KXo1FUcDfw=="]},{"p":225,"a":"يستين بـ - يبخس قدر","k":"d1kIRCRuMwFDMnU9Gw==","d":"d1kIRCRuMwFDMnU9Gw==","v":["d1kIRCRuMwFDMnU9G1c="]},{"p":225,"a":"زاهية","k":"UTVnLx8=","d":"UTVnLx8=","v":[]},{"p":225,"a":"يغمق - يصبغ","k":"KGBEAEU7","d":"KGBEAEU7","v":["P3VXAk4=","KHhT"]},{"p":225,"a":"يغمق - يصبغ","k":"AlI6eSs=","d":"AlI6eSs=","v":["FUcpeyAU","FV8+"]},{"p":225,"a":"يغمق - يصبغ","k":"cjJl","d":"cjJl","v":["cipyXg9x","ZT9hXAQ="]},{"p":225,"a":"باهت","k":"XwVJNg==","d":"XwVJNg==","v":[]},{"p":225,"a":"عادي","k":"D2cuFloIbCo=","d":"D2cuFloIbCo=","v":[]},{"p":225,"a":"غير ملفت","k":"cFQGSSl8JgteC2Ep","d":"cFQGSSl8JgteC2Ep","v":[]},{"p":225,"a":"غير ملتزم","k":"XzF3JhNeAWkmYlg=","d":"XzF3JhNeAWkmYlg=","v":[]},{"p":225,"a":"لا مبالي","k":"JmpdB0U+aDASQhU=","d":"JmpdB0U+aDASQhU=","v":[]},{"p":225,"a":"مهمل","k":"F0gsdiQYQRQ=","d":"F0gsdiQYQRQ=","v":[]},{"p":225,"a":"متشابه","k":"aiduUQFDJQ==","d":"aiduUQFDJQ==","v":[]},{"p":225,"a":"متطابق","k":"VxdNM2YuH1AK","d":"VxdNM2YuH1AK","v":[]},{"p":225,"a":"حر","k":"BWooZw==","d":"BWooZw==","v":[]},{"p":225,"a":"واضح","k":"a1EXRi4=","d":"a1EXRi4=","v":[]},{"p":225,"a":"غير متشابك","k":"WAxjLW9RB0Ux","d":"WAxjLW9RB0Ux","v":[]},{"p":225,"a":"قوي","k":"IXNOHkg8","d":"IXNOHkg8","v":[]},{"p":225,"a":"متين","k":"BFgUZC95","d":"BFgUZC95","v":[]},{"p":225,"a":"متحمل","k":"eCR0WhJJPw==","d":"eCR0WhJJPw==","v":[]},{"p":225,"a":"ينسى","k":"JxlZB3A+C1ULcjY=","d":"JxlZB3A+C1ULcjY=","v":[]},{"p":225,"a":"غير مؤثر","k":"E3U5aEodQSp9Kg5I","d":"E3U5aEodQSp9Kg5I","v":[]},{"p":225,"a":"عادي","k":"ZDIRQzF1Owc=","d":"ZDIRQzF1Owc=","v":[]},{"p":225,"a":"آمن","k":"QwR8Kg==","d":"QwR8Kg==","v":[]},{"p":225,"a":"مضمون","k":"Jm9cAVs7","d":"Jm9cAVs7","v":[]},{"p":225,"a":"غير ضار","k":"Ek4WdCJmSx4=","d":"Ek4WdCJmSx4=","v":[]},{"p":225,"a":"سيئ","k":"fiNvSx8=","d":"fiNvSx8=","v":[]},{"p":225,"a":"رديء","k":"NBZBEQ==","d":"NBZBEQ==","v":[]},{"p":225,"a":"غير ملفت","k":"HHA6ZU0AQi9iLw1V","d":"HHA6ZU0AQi9iLw1V","v":[]},{"p":225,"a":"تدخلي","k":"Zy0OTBF+OmQ=","d":"Zy0OTBF+OmQ=","v":[]},{"p":225,"a":"متوغل","k":"Qw1zN3NOEFIyfiI=","d":"Qw1zN3NOEFIyfiI=","v":[]},{"p":225,"a":"مقتحم","k":"MWM2BVkSfz1l","d":"MWM2BVkSfz1l","v":[]},{"p":225,"a":"يفشل","k":"G1MOcA==","d":"G1MOcA==","v":[]},{"p":225,"a":"ينهار","k":"RjJvLR9FBQ==","d":"RjJvLR9FBQ==","v":[]},{"p":225,"a":"يبالغ","k":"KApUFH4jcVMCRS1r","d":"KApUFH4jcVMCRS1r","v":[]},{"p":225,"a":"يضخم","k":"CVk3bCcQWD5gLA==","d":"CVk3bCcQWD5gLA==","v":[]},{"p":225,"a":"يثمن","k":"ZycXRQA=","d":"ZycXRQA=","v":[]},{"p":225,"a":"شاحب","k":"RgpMMA==","d":"RgpMMA==","v":[]},{"p":225,"a":"باهت","k":"PXEsFFs=","d":"PXEsFFs=","v":[]},{"p":225,"a":"مكفهن","k":"ZEAGcw==","d":"ZEAGcw==","v":[]},{"p":227,"a":"يفقد الألوان الزاهية","k":"STV8IVlYCm4kZhcPTjpkMgY=","d":"STV8IVlYCm4kZhcPTjpkMgY=","v":["STV8IVlYCm4kZhcPTjpkNQdZ"]},{"p":227,"a":"يشكل تهديدات خطيرة","k":"OhBHDD4gbU8bSCliZg9YF38ucEo=","d":"OhBHDD4gbU8bSCliZg9YF38ucEo=","v":[]},{"p":227,"a":"يروج السياحة","k":"H1Y2YywMSEJjI3REAlM4","d":"H1Y2YywMSEJjI3REAlM4","v":[]},{"p":227,"a":"يوفر مأوى / حماية أساسية","k":"ZDsRRQF5NydPGUM3ZCAI","d":"ZDsRRQF5NydPGUM3ZCAI","v":["ZDsRRQF5NydMA0kvdSYORgt3"]},{"p":227,"a":"يرفع الوعي","k":"Sw9KK2hiFlsAZC5uUBls","d":"Sw9KK2hiFlsAZC5uUBls","v":[]},{"p":227,"a":"يتعقب التحركات","k":"KmEpHllHcT5wXh1ANHs3","d":"KmEpHllHcT5wXh1ANHs3","v":[]},{"p":227,"a":"نابض بالحركة","k":"YlQEVDIsNh9fCDUnEEAAcT0=","d":"YlQEVDIsNh9fCDUnEEAAcT0=","v":[]},{"p":227,"a":"موطن لـ","k":"SjgyLxNcAzskag==","d":"SjgyLxNcAzskag==","v":["SjgyLxNcAzs2akg="]},{"p":227,"a":"معروف بـ - مشهور بـ","k":"L2cXB085fC5VTDBm","d":"L2cXB085fC5VTDBm","v":[]},{"p":227,"a":"بيئات هشة","k":"FFU9di8XVUVyLmZQGkIsfg==","d":"FFU9di8XVUVyLmZQGkIsfg==","v":[]},{"p":227,"a":"مخاطر صنعها الإنسان","k":"fzlsVwUNOGtbEQk6ciYaVxVv","d":"fzlsVwUNOGtbEQk6ciYaVxVv","v":["ei1vGwZBMW8fEEgwdC0PQQ=="]},{"p":227,"a":"على النقيض","k":"VR8GOH8rDl0Fajo=","d":"VR8GOH8rDl0Fajo=","v":[]},{"p":227,"a":"متنوع جدا","k":"CHgoclAOdjZlR1NMNGQiDkID","d":"CHgoclAOdjZlR1NMNGQiDkID","v":[]},{"p":227,"a":"ضرر طويل المدى","k":"alQeQnd7IQtDQ3wsb1YLRA==","d":"alQeQnd7IQtDQ3wsb1YLRA==","v":[]},{"p":227,"a":"ظروف سيئة","k":"Ww96OF9XBnA3YUkbSDJi","d":"Ww96OF9XBnA3YUkbSDJi","v":[]},{"p":227,"a":"حركة السفن","k":"I21THwQtfCIeSwt0","d":"I21THwQtfCIeSwt0","v":[]},{"p":227,"a":"هش بشكل عجيب","k":"Bl8tZDsXQAFzNWtFUUApcSITQwE=","d":"Bl8tZDsXQAFzNWtFUUApcSITQwE=","v":[]},{"p":227,"a":"وعي منتشر","k":"bSZgXB1TKmgjEwwAYSpyUAR6J3o=","d":"bSZgXB1TKmgjEwwAYSpyUAR6J3o=","v":[]},{"p":228,"a":"يشكل ... لـ/علي","k":"TxtaOzM8Eg==","d":"TxtaOzM8Eg==","v":["TxtaOzMuEkA="]},{"p":228,"a":"يحمي ... من","k":"FGshd10OVndqMxlG","d":"FGshd10OVndqMxlG","v":["FGshd10OVndtJhdCDmY+"]},{"p":228,"a":"ينقذ ... من","k":"e1sASyh3ZxpDCXY=","d":"e1sASyh3ZxpDCXY=","v":[]},{"p":245,"a":"مذهل - رائع","k":"Tw55N2tZCw==","d":"Tw55N2tZCw==","v":[]},{"p":245,"a":"عالم أحياء","k":"MWFSHkg7eDUP","d":"MWFSHkg7eDUP","v":[]},{"p":245,"a":"صيانة - حفظ","k":"G0IMZClzQApUPGVR","d":"G0IMZClzQApUPGVR","v":[]},{"p":245,"a":"ينسق","k":"fj1oThVPNXExHw==","d":"fj1oThVPNXExHw==","v":["fj1oThVPNXExH0s="]},{"p":245,"a":"منسق","k":"IRhDE3IiblQeejA=","d":"IRhDE3IiblQeejA=","v":[]},{"p":245,"a":"يكتشف","k":"A3klY1gE","d":"A3klY1gE","v":["A3klY1gEQD4="]},{"p":245,"a":"معرض للخطر - مهدد بالانقراض","k":"aS8SSg5yLw1RDQ==","d":"aS8SSg5yLw1RDQ==","v":[]},{"p":245,"a":"مجازيا","k":"Vw98JXdbG00vay8B","d":"Vw98JXdbG00vay8B","v":[]},{"p":245,"a":"متوهج - نضر - ممتلئ بالثناء","k":"MWcvAkMxcw==","d":"MWcvAkMxcw==","v":[]},{"p":245,"a":"يفقس","k":"E1EReSc=","d":"E1EReSc=","v":["E1EReSdhXQ=="]},{"p":245,"a":"حرفيا","k":"TDx+WgZIMn8x","d":"TDx+WgZIMn8x","v":[]},{"p":245,"a":"منظم","k":"KghIBXcneV0J","d":"KghIBXcneV0J","v":["KghIBXcncF0J"]},{"p":245,"a":"مهيب","k":"C2gxJFcdWy17NRVfAQ==","d":"C2gxJFcdWy17NRVfAQ==","v":[]},{"p":245,"a":"عميق","k":"ayEcXk5rKGM=","d":"ayEcXk5rKGM=","v":[]},{"p":245,"a":"منتج للتوهج","k":"UwVxJCVNAEg4ZCUSXgI=","d":"UwVxJCVNAEg4ZCUSXgI=","v":[]},{"p":245,"a":"صعبة النجاة","k":"MW8xHAAWeGFyQxlWPHxa","d":"MW8xHAAWeGFyQxlWPHxa","v":[]},{"p":245,"a":"يحبس الأنفاس","k":"FlYJbyYqTwVJK2AsFEg=","d":"FlYJbyYqTwVJK2AsFEg=","v":[]},{"p":245,"a":"بشكل يحبس الأنفاس","k":"Sz1sMAMBEmIkcEUDcTNlRw==","d":"Sz1sMAMBEmIkcEUDcTNlRw==","v":[]},{"p":245,"a":"بشكل سار","k":"IBhTFWh8cVoCSDNhIw==","d":"IBhTFWh8cVoCSDNhIw==","v":[]},{"p":245,"a":"بارد جدا","k":"BEEyISIZRwQ=","d":"BEEyISIZRwQ=","v":[]},{"p":245,"a":"مذهل","k":"fy4SVUt5PGpNBko+","d":"fy4SVUt5PGpNBko+","v":[]},{"p":245,"a":"مضروب بالعاصفة","k":"RBhOJGZtFlg+ZyEbVw==","d":"RBhOJGZtFlg+ZyEbVw==","v":[]},{"p":245,"a":"في ورطة - في مأزق خطير (محتاس)","k":"NX9mH1UAam9zWBpGKg==","d":"NX9mH1UAam9zWBpGKg==","v":[]},{"p":245,"a":"يتجاهل - يغضى الطرف عن","k":"dUMZTnVrHxZFN30sXVceeQ==","d":"dUMZTnVrHxZFN30sXVceeQ==","v":[]},{"p":245,"a":"يتحمل تكلفة","k":"Rz12KghL","d":"Rz12KghL","v":["Rz12KghLAX0="]},{"p":245,"a":"احترام - مهابة","k":"KndQ","d":"KndQ","v":[]},{"p":245,"a":"صراع","k":"E0o0aSgQTRc=","d":"E0o0aSgQTRc=","v":[]},{"p":245,"a":"عمق","k":"cS8PQAE=","d":"cS8PQAE=","v":[]},{"p":245,"a":"تطور - تسلسل الأحداث","k":"XgpSPGIsCEAHeTg=","d":"XgpSPGIsCEAHeTg=","v":[]},{"p":245,"a":"يغوص","k":"O30/Gw==","d":"O30/Gw==","v":["O30/G1c="]},{"p":245,"a":"يختفي - يتلاشى","k":"YlgKRg==","d":"YlgKRg==","v":["YlgKRjw="]},{"p":245,"a":"الصيد الجائر للأسماك","k":"Rih2OhtbFHQ4aFw=","d":"Rih2OhtbFHQ4aFw=","v":[]},{"p":245,"a":"فريسة","k":"PnFdFA==","d":"PnFdFA==","v":[]},{"p":245,"a":"اقتباس","k":"Al0yZiYIWAl1","d":"Al0yZiYIWAl1","v":[]},{"p":245,"a":"مدو - ذو زئير","k":"aiJjRQVPMQ==","d":"aiJjRQVPMQ==","v":[]},{"p":245,"a":"سر - سري","k":"ThdELnQy","d":"ThdELnQy","v":[]},{"p":245,"a":"شاطئ","k":"EX8jc1M=","d":"EX8jc1M=","v":[]},{"p":245,"a":"يحدق","k":"dEgQVD4=","d":"dEgQVD4=","v":["dEgQVD50"]},{"p":246,"a":"هيئة / شكل - رقم","k":"SghxPnJQ","d":"SghxPnJQ","v":[]},{"p":246,"a":"يتجمع","k":"NmdPGEAo","d":"NmdPGEAo","v":["NmdPGEAoaiA="]},{"p":246,"a":"أسطورة","k":"Gk4HcCQb","d":"Gk4HcCQb","v":[]},{"p":246,"a":"عالم أحياء بحرية","k":"djF3UwFBeWwqF0ENcCVyQg==","d":"djF3UwFBeWwqF0ENcCVyQg==","v":[]},{"p":246,"a":"علامة - درجة","k":"LRRYNA==","d":"LRRYNA==","v":[]},{"p":246,"a":"عضو","k":"CmgoZVc=","d":"CmgoZVc=","v":[]},{"p":246,"a":"ينجو","k":"eUoGXzdlLQ==","d":"eUoGXzdlLQ==","v":["eUoGXzdlLRk="]},{"p":246,"a":"توتر","k":"WwF3PWpXAw==","d":"WwF3PWpXAw==","v":[]},{"p":246,"a":"رعد","k":"IGFLHUw4YA==","d":"IGFLHUw4YA==","v":[]},{"p":246,"a":"غير مصدوق","k":"DEABfSFrUhpANGcl","d":"DEABfSFrUhpANGcl","v":[]},{"p":246,"a":"تشكيلة - تنوع","k":"aDJ6VBdTJQ==","d":"aDJ6VBdTJQ==","v":[]},{"p":246,"a":"يهمس - همسة","k":"NBBEEWcpcw==","d":"NBBEEWcpcw==","v":["NBBEEWcpc1MP"]},{"p":248,"a":"مثير للإعجاب","k":"CWo3KlUfVSt5NxNBAw==","d":"CWo3KlUfVSt5NxNBAw==","v":[]},{"p":248,"a":"منسق - متناغم","k":"bi0YXgV/JWFBD3s=","d":"bi0YXgV/JWFBD3s=","v":[]},{"p":248,"a":"يكتشف","k":"VgJoNGVP","d":"VgJoNGVP","v":["VgJoNGVPFUE="]},{"p":248,"a":"متوهج - براق","k":"MGAuAUIOcg==","d":"MGAuAUIOcg==","v":[]},{"p":248,"a":"في ورطة","k":"FV9GfzVgSk9TOHomCg==","d":"FV9GfzVgSk9TOHomCg==","v":[]},{"p":248,"a":"حرفيا","k":"TT9/JQdLM3gw","d":"TT9/JQdLM3gw","v":[]},{"p":248,"a":"مدهش - مذهل","k":"KxJeATctaFYZSjZq","d":"KxJeATctaFYZSjZq","v":[]},{"p":248,"a":"منظم","k":"BFIya1EdUzt3","d":"BFIya1EdUzt3","v":["BFIya1EdWjt3"]},{"p":248,"a":"يتجاهل (بيطنش)","k":"ZDAIQUR4bmFUBEwzLCQPTg==","d":"ZDAIQUR4bmFUBEwzLCQPTg==","v":[]},{"p":248,"a":"مثير للإعجاب","k":"VB16eWBQAFg0YC4SVg==","d":"VB16eWBQAFg0YC4SVg==","v":[]},{"p":248,"a":"منسق - متناغم","k":"OWArC0oKdix2Ugg=","d":"OWArC0oKdix2Ugg=","v":[]},{"p":248,"a":"يكتشف","k":"G1EdezB8","d":"G1EdezB8","v":["G1EdezB8WBY="]},{"p":248,"a":"مجازيا","k":"QjBpNgpMFn46ZFoS","d":"QjBpNgpMFn46ZFoS","v":[]},{"p":248,"a":"في ورطة","k":"IBATDHg3dxwGRy91Nw==","d":"IBATDHg3dxwGRy91Nw==","v":[]},{"p":248,"a":"غير مثير للإعجاب - عادي","k":"G00xYDIFSRJlInZQ","d":"G00xYDIFSRJlInZQ","v":["AVE8ZCwWXhg=","ClY0YQ==","Hk85ZCw="]},{"p":248,"a":"غير مثير للإعجاب - عادي","k":"fDoZWwl9I38=","d":"fDoZWwl9I38=","v":["ZiYUXxduNHVIGVM/","dz0RXg==","YyQcWwk="]},{"p":248,"a":"غير مثير للإعجاب - عادي","k":"XBhOOw==","d":"XBhOOw==","v":["TQNLOnwzE1gTfDwa","Vx9GPmIgBFI=","SAFDPmI="]},{"p":248,"a":"غير مثير للإعجاب - عادي","k":"LX4mFV8=","d":"LX4mFV8=","v":["KHwuEUEUfiN2UxlB","MmAjFV8HaSk=","OWcrEA=="]},{"p":248,"a":"غير منظم - فوضوي","k":"Zl4fTiRsIRtDJXEt","d":"Zl4fTiRsIRtDJXEt","v":["Zl4fTiRsIRtDLHEt","YV8NTiJiIw==","b1IfUi8=","d1kcTTdlLhBO"]},{"p":248,"a":"غير منظم - فوضوي","k":"RDRwKQ9ZBg==","d":"RDRwKQ9ZBg==","v":["QzViKQlXBHQmflwK","SjliNQI=","UjJhKhpeC38r"]},{"p":248,"a":"غير منظم - فوضوي","k":"IWRFGFk=","d":"IWRFGFk=","v":["KGhFBFIya1EdUzt3","L2lXBFQ8aQ==","OW9GB0E7ZFoQ"]},{"p":248,"a":"غير منظم - فوضوي","k":"BEgrfCQUQQF9","d":"BEgrfCQUQQF9","v":["FU8ofzcdTgpwNGZc","Ek46fzETTA==","HEMoYzw="]},{"p":248,"a":"يفوتـه","k":"eyJzRg==","d":"eyJzRg==","v":[]},{"p":248,"a":"يتجاهل","k":"VAZAKGMrFkU=","d":"VAZAKGMrFkU=","v":["UhdLNX0h"]},{"p":248,"a":"يتجاهل","k":"CXIkEEYM","d":"CXIkEEYM","v":["D2MvDVgGcTg="]},{"p":248,"a":"يفقد","k":"aVUcQQ==","d":"aVUcQQ==","v":[]},{"p":248,"a":"حرفيا","k":"RjZgLAxSBHEr","d":"RjZgLAxSBHEr","v":[]},{"p":248,"a":"واقعيا","k":"KWVaGlY5YS4O","d":"KWVaGlY5YS4O","v":[]},{"p":248,"a":"بدقة","k":"EVE/cDwRSw==","d":"EVE/cDwRSw==","v":[]},{"p":248,"a":"آمن","k":"ai9lXQ==","d":"ai9lXQ==","v":[]},{"p":248,"a":"محمي","k":"TRZLKGAi","d":"TRZLKGAi","v":[]},{"p":248,"a":"بعيد عن الخطر","k":"DG05IlgKATJqLhJPLQ==","d":"DG05IlgKATJqLhJPLQ==","v":[]},{"p":248,"a":"مسيطر","k":"YVNSRDN/MglfCQ==","d":"YVNSRDN/MglfCQ==","v":[]},{"p":249,"a":"مدهش - مذهل","k":"QAt5KCxUB08iY1ET","d":"QAt5KCxUB08iY1ET","v":[]},{"p":249,"a":"منظم","k":"PXVbEEgyaiAe","d":"PXVbEEgyaiAe","v":["PXVbEEgyYyAe"]},{"p":249,"a":"يتجاهل","k":"A1kTeGthFQhzPWdaU00kdw==","d":"A1kTeGthFQhzPWdaU00kdw==","v":[]},{"p":249,"a":"ممل","k":"fj50Uh5C","d":"fj50Uh5C","v":[]},{"p":249,"a":"رتيب","k":"JQNHDA==","d":"JQNHDA==","v":[]},{"p":249,"a":"عادي","k":"CWk0bFQOViA=","d":"CWk0bFQOViA=","v":[]},{"p":249,"a":"غير منظم - فوضوي - غير مخطط له","k":"bykGRS1zKBBaEng2","d":"bykGRS1zKBBaEng2","v":["bykGRS1zKBBaG3g2","ZiUGWSY=","aCgURSt9Kg==","fi4FRj56JxtX"]},{"p":249,"a":"غير منظم - فوضوي - غير مخطط له","k":"XQBpPH0=","d":"XQBpPH0=","v":["VAxpIHZeD00xdycT","Uw17IHBQDQ==","RQtqI2VXAEY8"]},{"p":249,"a":"غير منظم - فوضوي - غير مخطط له","k":"NmJeG103cA==","d":"NmJeG103cA==","v":["MWNMG1s5ciYUSAJ4","OG9MB1A=","IGRPGEgwfS0Z"]},{"p":249,"a":"غير منظم - فوضوي - غير مخطط له","k":"D0EUdS9tVghG","d":"D0EUdS9tVghG","v":["HkYXdjxkWQNLLWkl","F0oXajc=","GUcFdjpqWw=="]},{"p":249,"a":"يلاحظ","k":"cTt9VxBN","d":"cTt9VxBN","v":[]},{"p":249,"a":"يولي اهتمام","k":"NBhXQ3k5dlICVT9kLg==","d":"NBhXQ3k5dlICVT9kLg==","v":[]},{"p":250,"a":"ينشر الوعي","k":"Cmw2aUkXBz1mJwlVC388dw==","d":"Cmw2aUkXBz1mJwlVC388dw==","v":[]},{"p":250,"a":"يحدد الزمان والمكان","k":"fSYMDRZ+IWQWCk4xKk8YSD12","d":"fSYMDRZ+IWQWCk4xKk8YSD12","v":[]},{"p":250,"a":"معرض للخطر","k":"Uhw9IG5PGg==","d":"Uhw9IG5PGg==","v":[]},{"p":250,"a":"مرتبط بـ","k":"OmhiFEMPeC5jQQ97dH1R","d":"OmhiFEMPeC5jQQ97dH1R","v":["PmgnGwwCeSVuUAlrMW0eB0c="]},{"p":250,"a":"صعب النجاة منه","k":"FVMVeHxyVF1WL30yEFgG","d":"FVMVeHxyVF1WL30yEFgG","v":[]},{"p":250,"a":"بشكل مبهر","k":"SjJtMwIGE2ElD0QAcDRkRA==","d":"SjJtMwIGE2ElD0QAcDRkRA==","v":[]},{"p":250,"a":"نهاية سارة","k":"LxlQFG99clsdSTBgJFhIDHMlb1E=","d":"LxlQFG99clsdSTBgJFhIDHMlb1E=","v":[]},{"p":250,"a":"في النهاية","k":"BU92fygQCjp6LQ==","d":"BU92fygQCjp6LQ==","v":[]},{"p":250,"a":"سعيد جدا","k":"fjAeQkVuJ2EZA0w3Yw==","d":"fjAeQkVuJ2EZA0w3Yw==","v":[]},{"p":250,"a":"يضع ... في خطر","k":"Rh5UdWtLVFs3YCM=","d":"Rh5UdWtLVFs3YCM=","v":[]},{"p":250,"a":"يشار إلى ... بأنه","k":"KXUjH11EbSEjWR4=","d":"KXUjH11EbSEjWR4=","v":[]},{"p":250,"a":"يهيئ الأوضاع","k":"c1AePyBhW1NbPncpGQ==","d":"c1AePyBhW1NbPncpGQ==","v":[]},{"p":251,"a":"يرتطم بـ","k":"RihuNxEOAn8sa1kfVQ==","d":"RihuNxEOAn8sa1kfVQ==","v":[]},{"p":251,"a":"يبحر مبتعدا","k":"OR5dBT4yf1wL","d":"OR5dBT4yf1wL","v":[]},{"p":251,"a":"يستدير","k":"G1ErYGMZXw1iImU=","d":"G1ErYGMZXw1iImU=","v":[]}];
+
+/* ---------- helpers ---------- */
+function dec(b64, i){
+  const s = atob(b64);
+  let out = '';
+  for (let j = 0; j < s.length; j++){
+    out += String.fromCharCode(s.charCodeAt(j) ^ ((i * 37 + j * 53 + 11) & 0x7F));
+  }
+  return out;
+}
+function answers(it){
+  const idx = DATA.indexOf(it);
+  return [dec(it.k, idx)].concat((it.v || []).map(v => dec(v, idx)));
+}
+function norm(s){
+  s = (s || '').toLowerCase().replace(/[\u2018\u2019\u02bc]/g, "'");
+  s = s.replace(/[^a-z0-9' ]+/g, ' ');
+  return s.replace(/\s+/g, ' ').trim();
+}
+function shuffle(a){
+  for (let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function el(id){ return document.getElementById(id); }
+function store(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
+function drop(k){ try{ localStorage.removeItem(k); }catch(e){} }
+function getJSON(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }
+
+/* ---------- settings ---------- */
+const KEY = 'moasser-typing-v1';
+const PAGES = [...new Set(DATA.map(d => d.p))].sort((a, b) => a - b);
+const COUNTS = {};
+DATA.forEach(d => { COUNTS[d.p] = (COUNTS[d.p] || 0) + 1; });
+
+let sel = (function(){
+  const raw = getJSON('moasser-pages');
+  if (Array.isArray(raw)){
+    const set = new Set(raw.filter(p => COUNTS[p]));
+    if (set.size || raw.length === 0) return set;
+  }
+  return new Set(PAGES);
+})();
+let mode = (localStorage.getItem('moasser-order') === 'order') ? 'order' : 'shuffle';
+let roundSize = (function(){ const v = parseInt(localStorage.getItem('moasser-round'), 10); return (!isNaN(v) && v >= 0) ? v : 20; })();
+let minutes = (function(){ const v = parseInt(localStorage.getItem('moasser-minutes'), 10); return (!isNaN(v) && v >= 0) ? v : 0; })();
+let served = (function(){
+  const raw = getJSON('moasser-served');
+  if (Array.isArray(raw)) return new Set(raw.filter(i => Number.isInteger(i) && i >= 0 && i < DATA.length));
+  return new Set();
+})();
+
+function saveSel(){ store('moasser-pages', JSON.stringify([...sel])); }
+function saveServed(){ store('moasser-served', JSON.stringify([...served])); }
+
+function poolIdxs(){
+  const a = [];
+  DATA.forEach((d, i) => { if (sel.has(d.p)) a.push(i); });
+  return a;
+}
+function remainingIdxs(){
+  return poolIdxs().filter(i => !served.has(i));
+}
+
+/* ---------- start screen ---------- */
+function renderPages(){
+  const box = el('pageList');
+  box.innerHTML = '';
+  PAGES.forEach(p => {
+    const lab = document.createElement('label');
+    lab.className = 'pg' + (sel.has(p) ? ' on' : '');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = sel.has(p);
+    cb.addEventListener('change', () => {
+      if (cb.checked) sel.add(p); else sel.delete(p);
+      lab.classList.toggle('on', cb.checked);
+      saveSel();
+      updateSummary();
+    });
+    const t = document.createElement('span');
+    t.textContent = 'ص ' + p;
+    const c = document.createElement('em');
+    c.textContent = COUNTS[p];
+    lab.appendChild(cb); lab.appendChild(t); lab.appendChild(c);
+    box.appendChild(lab);
+  });
+}
+
+function paintRounds(){
+  document.querySelectorAll('#roundChips .chip').forEach(b => {
+    b.classList.toggle('on', parseInt(b.dataset.n, 10) === roundSize);
+  });
+  el('customRound').value = (roundSize > 0 && ![10, 20, 30, 50].includes(roundSize)) ? roundSize : '';
+}
+
+function paintMode(){
+  el('modeShuffle').classList.toggle('on', mode === 'shuffle');
+  el('modeOrder').classList.toggle('on', mode === 'order');
+}
+
+function paintTimerChoice(){
+  document.querySelectorAll('#timerChips .chip').forEach(b => {
+    b.classList.toggle('on', parseInt(b.dataset.min, 10) === minutes);
+  });
+  el('customMin').value = (minutes > 0 && ![5, 10, 15, 20, 30].includes(minutes)) ? minutes : '';
+  el('timerHint').textContent = minutes ? (minutes + ' دقيقة') : 'بدون وقت';
+}
+
+function updateSummary(){
+  const total = poolIdxs().length;
+  const left = remainingIdxs().length;
+  const start = el('startBtn');
+  if (!total){
+    el('pickCount').innerHTML = 'اختار صفحة واحدة على الأقل';
+    start.disabled = true;
+    return;
+  }
+  start.disabled = false;
+  if (left === 0){
+    el('pickCount').innerHTML = 'المختار: ' + total + ' كلمة · <b>خلصت كل الكلمات في الصفحات دي</b><br>لو بدأت دلوقتي هيبدأ من الأول';
+    start.textContent = 'ابدأ من الأول';
+  } else {
+    el('pickCount').innerHTML = 'المختار: ' + total + ' كلمة · فاضل ' + left;
+    start.textContent = 'ابدأ';
+  }
+}
+
+el('allBtn').addEventListener('click', () => { sel = new Set(PAGES); saveSel(); renderPages(); updateSummary(); });
+el('noneBtn').addEventListener('click', () => { sel = new Set(); saveSel(); renderPages(); updateSummary(); });
+
+document.querySelectorAll('#roundChips .chip').forEach(b => {
+  b.addEventListener('click', () => { roundSize = parseInt(b.dataset.n, 10); store('moasser-round', String(roundSize)); paintRounds(); });
+});
+el('customRound').addEventListener('input', () => {
+  const v = parseInt(el('customRound').value, 10);
+  roundSize = (!isNaN(v) && v > 0) ? Math.min(v, 500) : 20;
+  store('moasser-round', String(roundSize));
+  document.querySelectorAll('#roundChips .chip').forEach(b => b.classList.remove('on'));
+});
+
+el('modeShuffle').addEventListener('click', () => { mode = 'shuffle'; store('moasser-order', 'shuffle'); paintMode(); });
+el('modeOrder').addEventListener('click', () => { mode = 'order'; store('moasser-order', 'order'); paintMode(); });
+
+document.querySelectorAll('#timerChips .chip').forEach(b => {
+  b.addEventListener('click', () => { minutes = parseInt(b.dataset.min, 10); store('moasser-minutes', String(minutes)); paintTimerChoice(); });
+});
+el('customMin').addEventListener('input', () => {
+  const v = parseInt(el('customMin').value, 10);
+  minutes = (!isNaN(v) && v > 0) ? Math.min(v, 240) : 0;
+  store('moasser-minutes', String(minutes));
+  document.querySelectorAll('#timerChips .chip').forEach(b => b.classList.remove('on'));
+  el('timerHint').textContent = minutes ? (minutes + ' دقيقة') : 'بدون وقت';
+});
+
+el('resetBtn').addEventListener('click', () => {
+  if (!confirm('هيمسح التقدّم، وكل الكلمات ترجع من الأول. تمام؟')) return;
+  served = new Set();
+  saveServed();
+  drop(KEY);
+  S = null;
+  el('resumeBtn').classList.add('hidden');
+  updateSummary();
+});
+
+/* ---------- timer ---------- */
+let timerId = null;
+
+function startTimer(){
+  stopTimer();
+  if (!S || !S.minutes) return;
+  S.deadline = Date.now() + S.minutes * 60000;
+  store(KEY, JSON.stringify(S));
+  el('timer').classList.remove('hidden');
+  tick();
+  timerId = setInterval(tick, 1000);
+}
+function stopTimer(){
+  if (timerId){ clearInterval(timerId); timerId = null; }
+  const t = el('timer');
+  if (t) t.classList.add('hidden');
+}
+function tick(){
+  if (!S || !S.deadline) return;
+  const left = S.deadline - Date.now();
+  const t = el('timer');
+  if (left <= 0){ endRound(true); return; }
+  const m = Math.floor(left / 60000), sec = Math.floor((left % 60000) / 1000);
+  t.textContent = '⏱ ' + m + ':' + String(sec).padStart(2, '0');
+  t.classList.toggle('low', left <= 60000);
+}
+function endRound(byTime){
+  stopTimer();
+  if (!S || S.done) return;
+  S.done = true;
+  S.timedOut = !!byTime;
+  store(KEY, JSON.stringify(S));
+  showDone();
+}
+
+/* ---------- session ---------- */
+let S = null;
+
+function startRound(){
+  let pool = remainingIdxs();
+  if (!pool.length){
+    served = new Set();
+    saveServed();
+    pool = poolIdxs();
+  }
+  if (mode === 'order') pool.sort((a, b) => (DATA[a].p - DATA[b].p) || (a - b));
+  else shuffle(pool);
+  const size = roundSize > 0 ? Math.min(roundSize, pool.length) : pool.length;
+  const take = pool.slice(0, size);
+  take.forEach(i => served.add(i));
+  saveServed();
+  S = { q: take, i: 0, right: 0, wrong: 0, retry: [], missed: [], done: false, round: 0,
+        answered: false, minutes: minutes, deadline: 0, timedOut: false };
+  store(KEY, JSON.stringify(S));
+  render();
+  startTimer();
+}
+
+/* ---------- rendering ---------- */
+function show(id){
+  ['start', 'quiz', 'done'].forEach(x => el(x).classList.toggle('hidden', x !== id));
+}
+
+function render(){
+  if (!S) return;
+  if (S.done){ showDone(); return; }
+  show('quiz');
+  const it = DATA[S.q[S.i]];
+  el('pageTag').textContent = 'ص ' + it.p;
+  el('arText').textContent = it.a;
+  el('progressText').textContent = (S.i + 1) + ' من ' + S.q.length;
+  el('scoreText').textContent = 'صح ' + S.right + ' · غلط ' + S.wrong;
+  el('progressFill').style.width = (S.i / S.q.length * 100) + '%';
+  el('feedback').classList.add('hidden');
+  el('correction').classList.add('hidden');
+  el('nextBtn').classList.add('hidden');
+  el('checkBtn').classList.remove('hidden');
+  S.answered = false;
+  if (S.minutes && S.deadline){
+    if (S.deadline <= Date.now()){ endRound(true); return; }
+    el('timer').classList.remove('hidden');
+    if (!timerId){ tick(); timerId = setInterval(tick, 1000); }
+  }
+  const inp = el('answer');
+  inp.value = '';
+  inp.disabled = false;
+  inp.focus();
+}
+
+function check(){
+  if (!S || S.done || S.answered) return;
+  const inp = el('answer');
+  const typed = norm(inp.value);
+  if (!typed) return;
+  const it = DATA[S.q[S.i]];
+  const ok = answers(it).some(a => norm(a) === typed);
+  S.answered = true;
+  inp.disabled = true;
+  el('checkBtn').classList.add('hidden');
+  el('feedback').classList.remove('hidden');
+  const v = el('verdict');
+  if (ok){
+    S.right++;
+    v.textContent = 'صح ✓';
+    v.className = 'good';
+    store(KEY, JSON.stringify(S));
+    setTimeout(next, 620);
+  } else {
+    S.wrong++;
+    if (S.round === 0) S.retry.push(S.q[S.i]);
+    if (S.missed.indexOf(S.q[S.i]) === -1) S.missed.push(S.q[S.i]);
+    v.textContent = 'غلط ✗';
+    v.className = 'bad';
+    const c = el('correction');
+    c.innerHTML = '';
+    const lab = document.createElement('span');
+    lab.textContent = 'الصح';
+    const b = document.createElement('div');
+    b.textContent = dec(it.d, DATA.indexOf(it));
+    c.appendChild(lab); c.appendChild(b);
+    c.classList.remove('hidden');
+    el('nextBtn').classList.remove('hidden');
+    store(KEY, JSON.stringify(S));
+  }
+  el('scoreText').textContent = 'صح ' + S.right + ' · غلط ' + S.wrong;
+}
+
+function next(){
+  if (!S || S.done) return;
+  S.i++;
+  if (S.i >= S.q.length){
+    if (S.retry.length){
+      S.q = S.retry.slice();
+      S.retry = [];
+      S.i = 0;
+      S.round = 1;
+      store(KEY, JSON.stringify(S));
+      render();
+      return;
+    }
+    endRound(false);
+    return;
+  }
+  store(KEY, JSON.stringify(S));
+  render();
+}
+
+function showDone(){
+  show('done');
+  stopTimer();
+  const total = S.right + S.wrong;
+  const left = remainingIdxs().length;
+  el('doneStats').innerHTML =
+    (S.timedOut ? '<b>خلص الوقت</b><br>' : '') +
+    'جاوبت ' + total + ' مرة<br>صح <b>' + S.right + '</b> · غلط <b>' + S.wrong + '</b>' +
+    '<br>كلمات غلطت فيها: ' + S.missed.length +
+    '<br>فاضل في الصفحات المختارة: ' + left;
+  const list = el('missedList');
+  list.innerHTML = '';
+  S.missed.forEach(i => {
+    const li = document.createElement('li');
+    const ar = document.createElement('span');
+    ar.textContent = DATA[i].a;
+    const en = document.createElement('b');
+    en.textContent = dec(DATA[i].d, i);
+    li.appendChild(ar); li.appendChild(en);
+    list.appendChild(li);
+  });
+  el('missedWrap').classList.toggle('hidden', S.missed.length === 0);
+  el('missedBtn').classList.toggle('hidden', S.missed.length === 0);
+}
+
+/* ---------- events ---------- */
+el('startBtn').addEventListener('click', () => {
+  drop(KEY);
+  startRound();
+});
+el('resumeBtn').addEventListener('click', () => {
+  S = loadSession();
+  if (!S) return;
+  show('quiz');
+  render();
+  startTimer();
+});
+el('checkBtn').addEventListener('click', check);
+el('answerForm').addEventListener('submit', e => { e.preventDefault(); check(); });
+el('nextBtn').addEventListener('click', next);
+el('answer').addEventListener('keydown', e => {
+  if (e.key === 'Enter'){ e.preventDefault(); check(); }
+});
+el('againBtn').addEventListener('click', () => { drop(KEY); startRound(); });
+el('missedBtn').addEventListener('click', () => {
+  const q = S.missed.slice();
+  drop(KEY);
+  S = { q: q, i: 0, right: 0, wrong: 0, retry: [], missed: [], done: false, round: 1,
+        answered: false, minutes: 0, deadline: 0, timedOut: false };
+  store(KEY, JSON.stringify(S));
+  render();
+});
+el('homeBtn').addEventListener('click', () => {
+  updateSummary();
+  show('start');
+});
+
+/* ---------- boot ---------- */
+function loadSession(){
+  const s = getJSON(KEY);
+  if (!s || !Array.isArray(s.q) || !s.q.length) return null;
+  return s;
+}
+
+renderPages();
+paintRounds();
+paintMode();
+paintTimerChoice();
+updateSummary();
+
+const saved = loadSession();
+if (saved && !saved.done){
+  S = saved;
+  el('resumeBtn').classList.remove('hidden');
+  el('resumeBtn').textContent = 'كمّل من حيث وقفت (' + (saved.i + 1) + ' من ' + saved.q.length + ')';
+}
+
+/* ---------- offline ---------- */
+if ('serviceWorker' in navigator){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
